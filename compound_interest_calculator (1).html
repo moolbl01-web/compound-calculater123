@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>복리 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #11151f;
+    --surface2: #181d2a;
+    --border: rgba(255,255,255,0.07);
+    --gold: #d4a853;
+    --gold-light: #f0c97a;
+    --gold-dim: rgba(212,168,83,0.15);
+    --teal: #4ecdc4;
+    --teal-dim: rgba(78,205,196,0.12);
+    --text: #e8e4d9;
+    --text-muted: #7a7570;
+    --text-dim: #4a4640;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    padding: 40px 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(212,168,83,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; left: -100px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(78,205,196,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    border: 1px solid rgba(212,168,83,0.3);
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    background: var(--gold-dim);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, #a07830 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 300;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 780px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .card:nth-child(2) { animation-delay: 0.1s; }
+
+  .card-title {
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field {
+    margin-bottom: 28px;
+  }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .field-name {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 300;
+  }
+
+  .field-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--gold-light);
+    font-weight: 500;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 10px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--gold), 0 4px 12px rgba(212,168,83,0.4);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 1px var(--gold), 0 4px 20px rgba(212,168,83,0.6);
+  }
+
+  .range-track {
+    position: relative;
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  .range-labels span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0 28px;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .text-input-wrap {
+    position: relative;
+    flex: 1;
+  }
+
+  .text-input-wrap input[type=text] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 46px 8px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--gold-light);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .text-input-wrap input[type=text]:focus {
+    border-color: rgba(212,168,83,0.5);
+    box-shadow: 0 0 0 3px rgba(212,168,83,0.08);
+  }
+
+  .text-input-wrap input[type=text].error {
+    border-color: rgba(255,80,80,0.5);
+    box-shadow: 0 0 0 3px rgba(255,80,80,0.07);
+  }
+
+  .input-unit {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .input-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+    min-height: 14px;
+  }
+
+  .input-hint.error { color: rgba(255,120,120,0.8); }
+
+  .year-slider {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .year-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .year-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .year-btn.active {
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* Results */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .result-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .result-item.highlight {
+    border-color: rgba(212,168,83,0.3);
+    background: linear-gradient(135deg, var(--gold-dim), var(--surface2));
+  }
+
+  .result-item.teal {
+    border-color: rgba(78,205,196,0.2);
+    background: linear-gradient(135deg, var(--teal-dim), var(--surface2));
+  }
+
+  .result-label {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .result-item.highlight .result-value { color: var(--gold-light); }
+  .result-item.teal .result-value { color: var(--teal); }
+
+  /* Chart */
+  .chart-wrap {
+    position: relative;
+    height: 280px;
+  }
+
+  /* Table */
+  .table-section {
+    margin-top: 24px;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .table-scroll {
+    max-height: 280px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .table-scroll::-webkit-scrollbar { width: 4px; }
+  .table-scroll::-webkit-scrollbar-track { background: var(--surface); }
+  .table-scroll::-webkit-scrollbar-thumb { background: var(--text-dim); border-radius: 4px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  thead { position: sticky; top: 0; z-index: 1; }
+
+  thead th {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+
+  thead th:first-child { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tbody td {
+    padding: 9px 14px;
+    text-align: right;
+    color: var(--text-muted);
+  }
+
+  tbody td:first-child { text-align: left; color: var(--text-dim); }
+  tbody td.gold { color: var(--gold-light); }
+  tbody td.teal { color: var(--teal); }
+
+  /* 72 rule */
+  .rule72 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface2);
+    border: 1px solid rgba(78,205,196,0.15);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 20px;
+  }
+
+  .rule72-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .rule72-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .rule72-text strong {
+    color: var(--teal);
+    font-family: 'DM Mono', monospace;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">COMPOUND INTEREST CALCULATOR</div>
+    <h1>복리 계산기</h1>
+    <p class="subtitle">시간이 만드는 기적 — 이자에 이자가 쌓이는 복리의 힘</p>
+  </header>
+
+  <div class="grid">
+    <!-- Controls -->
+    <div class="card">
+      <div class="card-title">설정</div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-name">원금</span>
+          <span class="field-value" id="principalDisplay">5,000만원</span>
+        </div>
+        <div class="input-row">
+          <div class="text-input-wrap">
+            <input type="text" id="principalInput" value="5000" placeholder="금액 입력" autocomplete="off">
+            <span class="input-unit">만원</span>
+          </div>
+        </div>
+        <div class="input-hint" id="principalHint">슬라이더 또는 직접 입력 (0 ~ 50,000만원)</div>
+        <div class="range-track" style="margin-top:8px">
+          <input type="range" id="principal" min="0" max="50000" step="1" value="5000">
+        </div>
+        <div class="range-labels"><span>0원</span><span>5억원</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-name">연 수익률</span>
+          <span class="field-value" id="rateDisplay">7%</span>
+        </div>
+        <div class="input-row">
+          <div class="text-input-wrap">
+            <input type="text" id="rateInput" value="7" placeholder="수익률 입력" autocomplete="off">
+            <span class="input-unit">%</span>
+          </div>
+        </div>
+        <div class="input-hint" id="rateHint">슬라이더 또는 직접 입력 (0 ~ 100%)</div>
+        <div class="range-track" style="margin-top:8px">
+          <input type="range" id="rate" min="0" max="100" step="0.5" value="7">
+        </div>
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-name">매년 추가 납입</span>
+          <span class="field-value" id="annualDisplay">1,200만원</span>
+        </div>
+        <div class="input-row">
+          <div class="text-input-wrap">
+            <input type="text" id="annualInput" value="1,200" placeholder="금액 입력" autocomplete="off">
+            <span class="input-unit">만원</span>
+          </div>
+        </div>
+        <div class="input-hint" id="annualHint">슬라이더 또는 직접 입력 (0 ~ 50,000만원)</div>
+        <div class="range-track" style="margin-top:8px">
+          <input type="range" id="annual" min="0" max="50000" step="1" value="1200">
+        </div>
+        <div class="range-labels"><span>0원</span><span>5억원</span></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-name">투자 기간</span>
+          <span class="field-value" id="yearsDisplay">20년</span>
+        </div>
+        <div class="year-slider" id="yearBtns">
+          <button class="year-btn" data-y="5">5년</button>
+          <button class="year-btn" data-y="10">10년</button>
+          <button class="year-btn active" data-y="20">20년</button>
+          <button class="year-btn" data-y="30">30년</button>
+          <button class="year-btn" data-y="40">40년</button>
+        </div>
+        <input type="range" id="years" min="1" max="50" step="1" value="20" style="margin-top:10px">
+        <div class="range-labels"><span>1년</span><span>50년</span></div>
+      </div>
+
+      <div id="rule72box" class="rule72">
+        <div class="rule72-icon">⚡</div>
+        <div class="rule72-text" id="rule72text">72의 법칙: 연 7%로 투자 시 약 <strong>10.3년</strong> 후 원금이 2배가 됩니다.</div>
+      </div>
+    </div>
+
+    <!-- Chart + Results -->
+    <div>
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-title">결과 요약</div>
+        <div class="results-grid">
+          <div class="result-item highlight" style="grid-column:1/-1">
+            <div class="result-label">최종 자산</div>
+            <div class="result-value" id="totalFinal" style="font-size:1.5rem">—</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">총 원금</div>
+            <div class="result-value" id="totalPrincipal">—</div>
+          </div>
+          <div class="result-item teal">
+            <div class="result-label">총 이자 수익</div>
+            <div class="result-value" id="totalInterest">—</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="myChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card table-section">
+        <div class="card-title">연도별 내역</div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>연도</th>
+                <th>원금 합계</th>
+                <th>이자 수익</th>
+                <th>총 자산</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const fmt = v => {
+    if (v >= 100000000) return (v/100000000).toFixed(2) + '억원';
+    if (v >= 10000) return Math.round(v/10000).toLocaleString() + '만원';
+    return v.toLocaleString() + '원';
+  };
+
+  const fmtShort = v => {
+    if (v >= 100000000) return (v/100000000).toFixed(1) + '억';
+    if (v >= 10000) return Math.round(v/10000) + '만';
+    return v.toLocaleString();
+  };
+
+  let chart;
+
+  function calc() {
+    const P  = +document.getElementById('principal').value * 10000;
+    const r  = +document.getElementById('rate').value / 100;
+    const A  = +document.getElementById('annual').value * 10000;
+    const Y  = +document.getElementById('years').value;
+
+    const labels = [], compoundData = [], principalData = [], interestData = [];
+    let balance = P;
+
+    for (let y = 1; y <= Y; y++) {
+      balance = balance * (1 + r) + A;
+      const principal = P + A * y;
+      const interest  = balance - principal;
+      labels.push(y + '년');
+      compoundData.push(balance);
+      principalData.push(principal);
+      interestData.push(Math.max(0, interest));
+    }
+
+    const finalBalance = compoundData[compoundData.length - 1] || 0;
+    const totalPrincipal = P + A * Y;
+    const totalInterest = finalBalance - totalPrincipal;
+
+    document.getElementById('totalFinal').textContent    = fmt(finalBalance);
+    document.getElementById('totalPrincipal').textContent = fmt(totalPrincipal);
+    document.getElementById('totalInterest').textContent  = fmt(Math.max(0, totalInterest));
+
+    // 72의 법칙
+    const r72 = document.getElementById('rate').value;
+    const t72 = r > 0 ? (72 / r72).toFixed(1) : '∞';
+    document.getElementById('rule72text').innerHTML =
+      `72의 법칙: 연 ${r72}%로 투자 시 약 <strong>${t72}년</strong> 후 원금이 2배가 됩니다.`;
+
+    // Chart
+    if (chart) chart.destroy();
+    chart = new Chart(document.getElementById('myChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: '원금',
+            data: principalData,
+            backgroundColor: 'rgba(120,110,95,0.6)',
+            borderRadius: 3,
+            borderSkipped: false,
+          },
+          {
+            label: '이자 수익',
+            data: interestData,
+            backgroundColor: 'rgba(212,168,83,0.75)',
+            borderRadius: 3,
+            borderSkipped: false,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: {
+              color: '#7a7570',
+              font: { family: 'DM Mono', size: 11 },
+              boxWidth: 12,
+              padding: 16
+            }
+          },
+          tooltip: {
+            backgroundColor: '#181d2a',
+            borderColor: 'rgba(212,168,83,0.3)',
+            borderWidth: 1,
+            titleColor: '#d4a853',
+            bodyColor: '#e8e4d9',
+            titleFont: { family: 'DM Mono', size: 12 },
+            bodyFont: { family: 'DM Mono', size: 11 },
+            padding: 12,
+            callbacks: {
+              label: ctx => ` ${ctx.dataset.label}: ${fmtShort(ctx.raw)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            ticks: {
+              color: '#4a4640',
+              font: { family: 'DM Mono', size: 10 },
+              maxTicksLimit: 10,
+              maxRotation: 0,
+            },
+            grid: { color: 'rgba(255,255,255,0.03)' },
+            border: { color: 'rgba(255,255,255,0.05)' }
+          },
+          y: {
+            stacked: true,
+            ticks: {
+              color: '#4a4640',
+              font: { family: 'DM Mono', size: 10 },
+              callback: v => fmtShort(v)
+            },
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            border: { color: 'rgba(255,255,255,0.05)' }
+          }
+        }
+      }
+    });
+
+    // Table
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    for (let i = 0; i < labels.length; i++) {
+      const tr = document.createElement('tr');
+      const pr = principalData[i];
+      const it = interestData[i];
+      const tot = compoundData[i];
+      tr.innerHTML = `
+        <td>${labels[i]}</td>
+        <td>${fmtShort(pr)}</td>
+        <td class="teal">${fmtShort(it)}</td>
+        <td class="gold">${fmtShort(tot)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  // Principal: text input + slider sync
+  const principalInput = document.getElementById('principalInput');
+  const principalSlider = document.getElementById('principal');
+  const principalDisplay = document.getElementById('principalDisplay');
+  const principalHint = document.getElementById('principalHint');
+
+  function getPrincipalMan() { return +principalSlider.value; }
+
+  function updatePrincipalDisplay(man) {
+    if (man === 0) return '0원';
+    if (man >= 10000) return (man / 10000).toFixed(man % 10000 === 0 ? 0 : 2) + '억원';
+    return man.toLocaleString() + '만원';
+  }
+
+  principalInput.addEventListener('input', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    principalHint.classList.remove('error');
+    principalHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    if (raw === '' || isNaN(num) || num < 0) {
+      principalHint.classList.add('error');
+      principalHint.textContent = '0 이상의 숫자를 입력해주세요';
+      this.classList.add('error');
+      return;
+    }
+    this.classList.remove('error');
+    if (num > 50000) {
+      principalHint.classList.add('error');
+      principalHint.textContent = '최대 50,000만원 (5억)까지 입력 가능합니다';
+    }
+    const clamped = Math.min(Math.max(Math.round(num), 0), 50000);
+    principalSlider.value = clamped;
+    principalDisplay.textContent = updatePrincipalDisplay(clamped);
+    calc();
+  });
+
+  principalInput.addEventListener('blur', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    if (raw === '' || isNaN(num) || num < 0) {
+      this.value = principalSlider.value;
+      this.classList.remove('error');
+      principalHint.classList.remove('error');
+      principalHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    } else {
+      const clamped = Math.min(Math.max(Math.round(num), 0), 50000);
+      this.value = clamped.toLocaleString();
+      principalSlider.value = clamped;
+      principalDisplay.textContent = updatePrincipalDisplay(clamped);
+      this.classList.remove('error');
+      principalHint.classList.remove('error');
+      principalHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    }
+    calc();
+  });
+
+  principalSlider.addEventListener('input', function() {
+    const v = +this.value;
+    principalInput.value = v.toLocaleString();
+    principalInput.classList.remove('error');
+    principalHint.classList.remove('error');
+    principalHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    principalDisplay.textContent = updatePrincipalDisplay(v);
+    calc();
+  });
+
+  // Rate: text input + slider sync
+  const rateInput = document.getElementById('rateInput');
+  const rateSlider = document.getElementById('rate');
+  const rateDisplay = document.getElementById('rateDisplay');
+  const rateHint = document.getElementById('rateHint');
+
+  rateInput.addEventListener('input', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    rateHint.classList.remove('error');
+    rateHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 100%)';
+    if (raw === '' || isNaN(num) || num < 0) {
+      rateHint.classList.add('error');
+      rateHint.textContent = '0 이상의 숫자를 입력해주세요';
+      this.classList.add('error');
+      return;
+    }
+    this.classList.remove('error');
+    if (num > 100) {
+      rateHint.classList.add('error');
+      rateHint.textContent = '최대 100%까지 입력 가능합니다';
+    }
+    const clamped = Math.min(Math.max(num, 0), 100);
+    rateSlider.value = clamped;
+    rateDisplay.textContent = clamped + '%';
+    calc();
+  });
+
+  rateInput.addEventListener('blur', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    if (raw === '' || isNaN(num) || num < 0) {
+      this.value = rateSlider.value;
+      this.classList.remove('error');
+      rateHint.classList.remove('error');
+      rateHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 100%)';
+    } else {
+      const clamped = Math.min(Math.max(num, 0), 100);
+      this.value = clamped % 1 === 0 ? clamped : clamped;
+      rateSlider.value = clamped;
+      rateDisplay.textContent = clamped + '%';
+      this.classList.remove('error');
+      rateHint.classList.remove('error');
+      rateHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 100%)';
+    }
+    calc();
+  });
+
+  rateSlider.addEventListener('input', function() {
+    const v = +this.value;
+    rateInput.value = v;
+    rateInput.classList.remove('error');
+    rateHint.classList.remove('error');
+    rateHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 100%)';
+    rateDisplay.textContent = v + '%';
+    calc();
+  });
+
+  // Annual: text input + slider sync
+  const annualInput = document.getElementById('annualInput');
+  const annualSlider = document.getElementById('annual');
+  const annualDisplay = document.getElementById('annualDisplay');
+  const annualHint = document.getElementById('annualHint');
+
+  function updateAnnualDisplay(man) {
+    if (man === 0) return '0원';
+    if (man >= 10000) return (man / 10000).toFixed(man % 10000 === 0 ? 0 : 2) + '억원';
+    return man.toLocaleString() + '만원';
+  }
+
+  annualInput.addEventListener('input', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    annualHint.classList.remove('error');
+    annualHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    if (raw === '' || isNaN(num) || num < 0) {
+      annualHint.classList.add('error');
+      annualHint.textContent = '0 이상의 숫자를 입력해주세요';
+      this.classList.add('error');
+      return;
+    }
+    this.classList.remove('error');
+    if (num > 50000) {
+      annualHint.classList.add('error');
+      annualHint.textContent = '최대 50,000만원 (5억)까지 입력 가능합니다';
+    }
+    const clamped = Math.min(Math.max(Math.round(num), 0), 50000);
+    annualSlider.value = clamped;
+    annualDisplay.textContent = updateAnnualDisplay(clamped);
+    calc();
+  });
+
+  annualInput.addEventListener('blur', function() {
+    const raw = this.value.replace(/,/g, '').trim();
+    const num = Number(raw);
+    if (raw === '' || isNaN(num) || num < 0) {
+      this.value = annualSlider.value.toLocaleString();
+      this.classList.remove('error');
+      annualHint.classList.remove('error');
+      annualHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    } else {
+      const clamped = Math.min(Math.max(Math.round(num), 0), 50000);
+      this.value = clamped.toLocaleString();
+      annualSlider.value = clamped;
+      annualDisplay.textContent = updateAnnualDisplay(clamped);
+      this.classList.remove('error');
+      annualHint.classList.remove('error');
+      annualHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    }
+    calc();
+  });
+
+  annualSlider.addEventListener('input', function() {
+    const v = +this.value;
+    annualInput.value = v.toLocaleString();
+    annualInput.classList.remove('error');
+    annualHint.classList.remove('error');
+    annualHint.textContent = '슬라이더 또는 직접 입력 (0 ~ 50,000만원)';
+    annualDisplay.textContent = updateAnnualDisplay(v);
+    calc();
+  });
+
+  document.getElementById('years').addEventListener('input', function() {
+    document.getElementById('yearsDisplay').textContent = this.value + '년';
+    document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+    calc();
+  });
+
+  document.getElementById('yearBtns').addEventListener('click', e => {
+    if (!e.target.dataset.y) return;
+    const y = +e.target.dataset.y;
+    document.getElementById('years').value = y;
+    document.getElementById('yearsDisplay').textContent = y + '년';
+    document.querySelectorAll('.year-btn').forEach(b => b.classList.toggle('active', +b.dataset.y === y));
+    calc();
+  });
+
+  // Init displays
+  principalInput.value = (5000).toLocaleString();
+  annualInput.value = (1200).toLocaleString();
+
+  calc();
+</script>
+</body>
+</html>
